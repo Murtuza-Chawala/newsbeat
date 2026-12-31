@@ -81,6 +81,7 @@ function stripPublisherSuffix(title: string, publisher: string): string {
     `-${publisher}`,
     `|${publisher}`,
     `–${publisher}`,
+    `—${publisher}`,
   ];
   let out = title.trim();
   for (const suffix of suffixes) {
