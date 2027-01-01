@@ -154,7 +154,7 @@ export function buildFeed(
     const { report, judgment, rank, published, baseline, reaction, peak, early } = ranked[0]!;
     const kind = early
       ? "developing"
-      : reaction !== null && Math.abs(reaction) >= 0.5
+      : reaction !== null && Number(Math.abs(reaction).toFixed(8)) >= 0.5
         ? "market_move"
         : "news_watch";
     const context = early

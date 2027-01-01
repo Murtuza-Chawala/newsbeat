@@ -169,6 +169,25 @@ test("a developing signal needs accepted novel evidence and a genuine pre/post r
     assert.equal(buildFeed(copy, NOW).signals[0]!.kind, "news_watch");
   }
 });
+test("the measured-move cutoff includes half a percent in either direction", () => {
+  for (const [price, kind] of [
+    [201, "market_move"],
+    [199, "market_move"],
+    [200.98, "news_watch"],
+    [199.02, "news_watch"],
+    [200.999, "news_watch"],
+    [200.7, "news_watch"],
+    [200.2, "developing"],
+  ] as const) {
+    const memory = fixture();
+    memory.quotes[apple.beat_id]!.price = price;
+    memory.samples[apple.beat_id]!.at(-1)![1] = price;
+    const signal = buildFeed(memory, NOW).signals[0]!;
+    assert.equal(signal.kind, kind, `latest price ${price}`);
+    const reaction = signal.market.reaction_percent;
+    assert.ok(reaction !== null && Math.abs(reaction - (price - 200) / 2) < 1e-12);
+  }
+});
 test("large measured reactions, old news and unscored candidates cannot masquerade as early findings", () => {
   const memory = fixture();
   memory.quotes[apple.beat_id]!.price = 204;
