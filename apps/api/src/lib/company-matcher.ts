@@ -141,12 +141,11 @@ export function matchStocks(title: string): Stock[] {
   )) {
     const symbol = match[1]!;
     // "(IT support)" is a description. Keep "(IT)", prices and exchange-qualified symbols.
-    if (
-      explicitOnly.has(symbol) &&
-      match[0].startsWith("(") &&
-      /^\s+\p{L}/u.test(title.slice(match.index + match[0].length))
-    )
-      continue;
+    if (explicitOnly.has(symbol) && match[0].startsWith("(")) {
+      const suffix = title.slice(match.index + match[0].length);
+      const market = /^\s+(?:NYSE|NASDAQ|US\s+Equity|USD\s+\d+(?:\.\d+)?)\s*\)/i;
+      if (/^\s+\p{L}/u.test(suffix) && !market.test(suffix)) continue;
+    }
     const stock = symbols.get(symbol);
     if (stock) matches.set(stock.beat_id, stock);
   }

@@ -206,6 +206,8 @@ test("a parenthetical job or department description is not a ticker", () => {
   assert.deepEqual(tickers("Apple Inc opens an office (HR staff will relocate)"), ["AAPL"]);
   assert.deepEqual(tickers("Intel announces management changes (COO to retire)"), ["INTC"]);
   assert.deepEqual(tickers("Equipment update (HP laptops included)"), []);
+  assert.deepEqual(tickers("Microsoft expands support (IT US team)"), ["MSFT"]);
+  assert.deepEqual(tickers("Budget update (IT US Equity team)"), []);
 });
 
 test("explicit symbols still identify companies inside parentheses", () => {
@@ -213,6 +215,26 @@ test("explicit symbols still identify companies inside parentheses", () => {
   assert.deepEqual(tickers("Quarterly results (HR +2%)"), ["HR"]);
   assert.deepEqual(tickers("Quarterly results (NYSE: COO shares rise)"), ["COO"]);
   assert.deepEqual(tickers("Quarterly results ($HP shares rise)"), ["HP"]);
+});
+
+test("market qualifiers preserve parenthesized tickers in new and saved reports", () => {
+  const now = Date.parse("2026-12-30T14:37:10Z");
+  for (const [title, ticker] of [
+    ["Quarterly results (IT US Equity)", "IT"],
+    ["Dividend declared (HR NYSE)", "HR"],
+    ["Quarterly results (IT USD 222.00)", "IT"],
+  ] as const) {
+    assert.deepEqual(tickers(title), [ticker], title);
+    const report = makeReport(
+      title,
+      "https://example.test/1",
+      "Test Wire",
+      "2026-12-30T14:37:00Z",
+      now,
+    );
+    assert.ok(report, title);
+    assert.deepEqual(screenPriorReports([report]), [report], title);
+  }
 });
 
 test("HP can mean a brand or an unrelated NYSE ticker", () => {
