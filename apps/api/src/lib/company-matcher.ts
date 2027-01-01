@@ -139,7 +139,15 @@ export function matchStocks(title: string): Stock[] {
   for (const match of title.matchAll(
     /(?:\$|\b(?:NYSE|NASDAQ|Nasdaq):\s*|\((?![A-Za-z]+:))([A-Z][A-Z0-9.\-]{0,9})\b/g,
   )) {
-    const stock = symbols.get(match[1]!);
+    const symbol = match[1]!;
+    // "(IT support)" is a description. Keep "(IT)", prices and exchange-qualified symbols.
+    if (
+      explicitOnly.has(symbol) &&
+      match[0].startsWith("(") &&
+      /^\s+\p{L}/u.test(title.slice(match.index + match[0].length))
+    )
+      continue;
+    const stock = symbols.get(symbol);
     if (stock) matches.set(stock.beat_id, stock);
   }
   // Remove only the incidental phrase from the alias search. Keep explicit

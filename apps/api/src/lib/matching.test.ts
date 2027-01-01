@@ -201,6 +201,20 @@ test("intel about politics or sports is not the semiconductor issuer", () => {
   assert.deepEqual(tickers("Military intel report lists $INTC"), ["INTC"]);
 });
 
+test("a parenthetical job or department description is not a ticker", () => {
+  assert.deepEqual(tickers("Microsoft expands support (IT and HR teams)"), ["MSFT"]);
+  assert.deepEqual(tickers("Apple Inc opens an office (HR staff will relocate)"), ["AAPL"]);
+  assert.deepEqual(tickers("Intel announces management changes (COO to retire)"), ["INTC"]);
+  assert.deepEqual(tickers("Equipment update (HP laptops included)"), []);
+});
+
+test("explicit symbols still identify companies inside parentheses", () => {
+  assert.deepEqual(tickers("Quarterly results (IT)"), ["IT"]);
+  assert.deepEqual(tickers("Quarterly results (HR +2%)"), ["HR"]);
+  assert.deepEqual(tickers("Quarterly results (NYSE: COO shares rise)"), ["COO"]);
+  assert.deepEqual(tickers("Quarterly results ($HP shares rise)"), ["HP"]);
+});
+
 test("HP can mean a brand or an unrelated NYSE ticker", () => {
   assert.deepEqual(tickers("HP appoints Del Priore as head of corporate VC arm"), []);
   assert.deepEqual(tickers("HP Inc. appoints new head of corporate VC arm"), ["HPQ"]);
