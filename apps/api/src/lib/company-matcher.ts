@@ -156,6 +156,7 @@ export function matchStocks(title: string): Stock[] {
       " ",
     )
     .replace(/(?<!H&R )\bblock[- ](?:transactions?|trades?|buybacks?|repurchases?)\b/gi, " ")
+    .replace(/\bDow\s+futures\b/gi, " ")
     .replace(
       /\b(?:Dow\s*(?:[,&/]|and)\s*(?:S&P\s*500|Nasdaq)|(?:S&P\s*500|Nasdaq)\s*(?:[,&/]|and)\s*Dow)(?!\s+(?:Inc|Chemical)\b)\b/gi,
       " ",

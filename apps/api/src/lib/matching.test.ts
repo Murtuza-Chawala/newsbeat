@@ -4,6 +4,14 @@ import { isCompanyNews, matchStocks, makeReport, screenPriorReports } from "./ma
 
 const tickers = (title: string) => matchStocks(title).map((stock) => stock.ticker);
 
+test("Dow futures do not stand in for Dow Inc", () => {
+  assert.deepEqual(tickers("Dow futures fall after Tesla cuts guidance"), ["TSLA"]);
+  assert.deepEqual(tickers("Dow futures slip ahead of jobs data"), []);
+  assert.deepEqual(tickers("Dow Inc raises its dividend as Dow futures fall"), ["DOW"]);
+  assert.deepEqual(tickers("$DOW outpaces Dow futures"), ["DOW"]);
+  assert.deepEqual(tickers("DOW FUTURES climb overnight"), []);
+});
+
 test("paired market indexes do not stand in for Dow Inc", () => {
   assert.deepEqual(tickers("Dow and S&P 500 see their first ‘death crosses’ since April 2025"), []);
   assert.deepEqual(tickers("S&P 500, Dow fall as Tesla issues recall"), ["TSLA"]);
