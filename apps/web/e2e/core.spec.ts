@@ -482,6 +482,27 @@ test("the visible wire picks up an edition once, keeps the selected story and fi
   expect(paths).toEqual(["/api/feed", "/api/feed?since=" + revision]);
 });
 
+test("a ten-second collector start reaches the wire after the same minute's cache rollover", async ({
+  page,
+}) => {
+  // At :20 the wire can still serve the preceding edition from its :02 cache.
+  await page.clock.install({ time: NOW + 20_000 });
+  let reads = 0;
+  await page.route("**/api/feed", (route) =>
+    route.fulfill({ json: scheduledEdition(NOW - 50_000 + 60_000 * reads++) }),
+  );
+  await page.goto("/");
+  const stamp = page.locator(".snapshot time");
+  await expect(stamp).toHaveAttribute("datetime", iso(NOW - 50_000));
+  await page.clock.fastForward(18_000);
+  await expect(stamp).toHaveAttribute("datetime", iso(NOW + 10_000));
+  await page.clock.fastForward(52_000);
+  expect(reads).toBe(2);
+  await page.clock.fastForward(10_000);
+  await expect(stamp).toHaveAttribute("datetime", iso(NOW + 70_000));
+  expect(reads).toBe(3);
+});
+
 test("a late UTC publication lands on the wire just after the minute ends", async ({ page }) => {
   await page.clock.install({ time: NOW + 56_000 });
   let reads = 0;

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STOCKS } from "@rarebird/contracts";
 import { collectMinuteNews, collectNews, newsPlan } from "./providers.js";
+import { priceTargets } from "./early-prices.js";
+import { emptyMemory } from "./memory.js";
 import { EDGAR_SOURCE, EDGAR_URL } from "./providers/edgar.js";
 import { deduplicate, developing, makeReport, mappingId, screenPriorReports } from "./matching.js";
 
@@ -40,6 +42,17 @@ test("the minute wire spends one public request per slot and keeps the full rota
     const query = url.searchParams.get("q")!;
     if ([0, 3, 5, 8].includes(slot)) {
       assert.match(query, /^when:1h .*"raises guidance"/);
+      for (const phrase of [
+        "recall",
+        "recalls",
+        "data breach",
+        "FDA approves",
+        "withdraws guidance",
+        "merger agreement",
+        "wins approval",
+        "FCC approval",
+      ])
+        assert.ok(query.includes('"' + phrase + '"'), phrase);
       events.add(query);
       continue;
     }
@@ -54,6 +67,30 @@ test("the minute wire spends one public request per slot and keeps the full rota
   assert.equal(events.size, 3);
   assert.equal(publishers.size, 2);
   assert.equal(names.size, new Set(STOCKS.map((s) => s.label)).size);
+});
+
+test("a newly indexed recall enters the price queue on the next event search", async () => {
+  const title = "Amazon recalls thousands of children’s clogs due to choking hazard";
+  const published = Date.parse("2027-01-01T13:16:34Z");
+  const checked = Date.parse("2027-01-01T13:18:10Z");
+  const result = await collectMinuteNews(checked, async (input) => {
+    const query = new URL(String(input)).searchParams.get("q")!;
+    const item = query.includes('"recalls"')
+      ? `<item><title>${title}</title><link>https://example.test/recall</link><source>Wire</source><pubDate>${new Date(published).toUTCString()}</pubDate></item>`
+      : "";
+    return new Response("<rss><channel>" + item + "</channel></rss>");
+  });
+  assert.equal(result.source_checks, 1);
+  assert.equal(result.reports.length, 1);
+  const report = result.reports[0]!;
+  assert.equal(report.published_at, new Date(published).toISOString());
+  assert.equal(report.first_seen_at, new Date(checked).toISOString());
+  const memory = { ...emptyMemory(), reports: result.reports };
+  const targets = priceTargets(memory, checked);
+  assert.deepEqual(targets.symbols, ["AMZN"]);
+  assert.equal(targets.jobs[0]?.ready, false);
+  assert.equal(priceTargets(memory, checked + 120_000).jobs[0]?.ready, true);
+  assert.deepEqual(priceTargets(memory, published + 3600_000).symbols, []);
 });
 
 test("a failed minute is not retried and does not displace the next source", async () => {
@@ -82,6 +119,11 @@ test("a failed minute is not retried and does not displace the next source", asy
 
 test("27 checks cover every company search term from every starting phase", () => {
   const aliases = new Set([
+    "Dave Inc",
+    "Waters Corporation",
+    "Cummins Inc",
+    "Spire Inc",
+    "onsemi",
     "Dow Inc",
     "Visa Inc",
     "Reliance Steel",
@@ -122,6 +164,11 @@ test("27 checks cover every company search term from every starting phase", () =
       }
     }
     for (const label of [
+      "Dave",
+      "Waters",
+      "Williams",
+      "Cummins",
+      "Spire",
       "APi",
       "Employers",
       "Northern",

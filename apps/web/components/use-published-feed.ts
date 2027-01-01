@@ -13,16 +13,15 @@ import { currentQuote } from "./stock-observation";
 
 const RETRY_MS = 10 * 60_000;
 
-// Cron can start late in its UTC minute. Read just after the cache rolls
-// over. Skip a redundant initial read, then keep checking every minute
-// so a same-edition price update can arrive even if cron started early.
 function nextCheck(feed: Feed, now: number, background: boolean) {
   if (!feed.coverage.collection_enabled) return 0;
-  const offset = 6_000;
-  const slot = Math.floor((now - offset) / NEWS_INTERVAL_MS) * NEWS_INTERVAL_MS;
-  const next = slot + NEWS_INTERVAL_MS + offset;
   const generated = feed.generated_at ? Date.parse(feed.generated_at) : 0;
-  return !background && generated >= slot ? next + NEWS_INTERVAL_MS : next;
+  // generated_at marks the start of collection. Leave ten seconds to publish
+  // before the :32 or :02 cache rollover, then read four seconds later.
+  const offset = generated % NEWS_INTERVAL_MS < 22_000 ? 36_000 : NEWS_INTERVAL_MS + 6_000;
+  const slot = (Math.floor((now - offset) / NEWS_INTERVAL_MS) + 1) * NEWS_INTERVAL_MS;
+  // Skip only the edition already loaded. Later reads also check for price updates.
+  return slot + offset + (!background && generated >= slot ? NEWS_INTERVAL_MS : 0);
 }
 
 function checked(feed: Feed) {

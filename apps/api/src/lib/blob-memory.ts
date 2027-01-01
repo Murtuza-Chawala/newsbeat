@@ -407,7 +407,7 @@ export function blobConfigured(env: Record<string, string | undefined> = process
 }
 
 // Align the worker, regional and CDN reads. No layer can extend a previous
-// cache window beyond :02 or :32, ahead of the terminal check at :06.
+// cache window beyond :02 or :32. The terminal checks at :06 or :36.
 export const readCacheUntil = (now: number) => now + 30_000 - ((now - 2_000) % 30_000);
 let cached: { until: number; task: Promise<Memory> } | undefined;
 /** Read coalescing is an optimization, never a lock, ledger or source of truth. */

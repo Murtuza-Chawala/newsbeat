@@ -125,6 +125,14 @@ const recurringEvents = [
   "agrees to acquire",
   "FDA approval",
   "wins contract",
+  "wins approval",
+  "FCC approval",
+  "FDA approves",
+  "recall",
+  "recalls",
+  "data breach",
+  "withdraws guidance",
+  "merger agreement",
 ];
 const eventTerms = [
   [
@@ -133,21 +141,16 @@ const eventTerms = [
     "appoints CEO",
     "quarterly results",
     "announces offering",
-    "withdraws guidance",
     "announces buyback",
   ],
   [
-    "FDA approves",
     "clinical trial",
-    "recall",
-    "data breach",
     "launches investigation",
     "files for bankruptcy",
     "suspends production",
     "settles lawsuit",
   ],
   [
-    "merger agreement",
     "announces acquisition",
     "in talks to acquire",
     "awarded contract",

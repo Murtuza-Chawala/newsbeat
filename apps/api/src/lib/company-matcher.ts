@@ -11,6 +11,15 @@ const qualified = new Map<string, string[]>([
   ["Cooper", ["CooperCompanies", "Cooper Companies"]],
   ["Crown", ["Crown Holdings"]],
   ["Dana", ["Dana Incorporated", "Dana Inc"]],
+  ["Dave", ["Dave Inc", "Dave Incorporated"]],
+  ["Waters", ["Waters Corporation", "Waters Corp"]],
+  ["Williams", ["Williams Companies", "Williams Cos"]],
+  ["Cummins", ["Cummins Inc", "Cummins Incorporated", "Cummins Engine", "Cummins Diesel"]],
+  ["Spire", ["Spire Inc", "Spire Incorporated"]],
+  [
+    "ON Semiconductor",
+    ["onsemi", "ON Semiconductor", "ON Semiconductor Corp", "ON Semiconductor Corporation"],
+  ],
   ["City", ["City Holding Company", "City Holding Co"]],
   ["Hub", ["Hub Group"]],
   ["Booking", ["Booking Holdings", "Booking.com"]],
@@ -57,6 +66,11 @@ const shortForms = new Set([
   "Box",
   "Booking",
   "Carnival",
+  "Cummins",
+  "Dave",
+  "Spire",
+  "Waters",
+  "Williams",
   "Fox",
   "Gap",
   "Match",
@@ -65,24 +79,31 @@ const shortForms = new Set([
   "Target",
 ]);
 const issuerContext = String.raw`(?=(?:['’]s|,)?\s+(?:Inc(?:orporated)?|Corp(?:oration)?|shares|stock|earnings|CEO|CFO|dividend|buyback|revenue|guidance|acquires|reports|announces|(?:raises|cuts|withdraws) (?:its )?(?:guidance|outlook|dividend))\b)`;
+const cumminsRecall = String.raw`(?=\s+recalls?\s+(?:[\d,]+\s+)?(?:diesel\s+)?(?:engines?|trucks?|generators?)\b)`;
 const appleProducts = /\b(?:iPhones?|iPads?|macOS|App Store|Tim Cook)\b/i;
+function aliasPattern(name: string, label: string) {
+  // "on semiconductor capacity" is an ordinary preposition. Legal names,
+  // onsemi and explicit ON tickers have their own matches.
+  if (name === "ON Semiconductor") return /\bON (?:[Ss]emiconductor|SEMICONDUCTOR)\b/;
+  const literal = escape(name).replace(/ (Inc|Corp|Incorporated|Corporation)$/, ",? $1");
+  let suffix = "";
+  if (name === label && name !== "Apple" && shortForms.has(name)) {
+    suffix = name === "Cummins" ? `(?:${issuerContext}|${cumminsRecall})` : issuerContext;
+  }
+  return new RegExp("\\b" + literal + "\\b" + suffix, "i");
+}
 const aliases = STOCKS.flatMap((stock) => {
   const fullNames = qualified.get(stock.label) ?? stock.keywords;
   const names = new Set(fullNames);
   if (!qualified.has(stock.label) || shortForms.has(stock.label)) names.add(stock.label);
   return [...names]
     .filter((name) => name.length > 2 && !/^[A-Z0-9]{1,6}$/.test(name))
-    .map((name) => {
-      const suffix =
-        name === stock.label && name !== "Apple" && shortForms.has(name) ? issuerContext : "";
-      const literal = escape(name).replace(/ (Inc|Corp|Incorporated|Corporation)$/, ",? $1");
-      return {
-        stock,
-        name,
-        lower: name.toLowerCase(),
-        pattern: new RegExp("\\b" + literal + "\\b" + suffix, "i"),
-      };
-    });
+    .map((name) => ({
+      stock,
+      name,
+      lower: name.toLowerCase(),
+      pattern: aliasPattern(name, stock.label),
+    }));
 }).sort((a, b) => b.name.length - a.name.length);
 const appleIssuer = new RegExp("\\bApple\\b" + issuerContext, "i");
 const symbols = new Map(STOCKS.map((s) => [s.ticker.toUpperCase(), s]));
@@ -153,6 +174,7 @@ export function matchStocks(title: string): Stock[] {
   // tickers, other companies and the original reporting intact.
   let remaining = title
     .replace(boardAppointee, " ")
+    .replace(/\bC[ .-]+Spire\b/gi, " ")
     .replace(/\b(?:Eaton Vance|Noble Yeats)\b/gi, " ")
     .replace(/\bCoca[- ]Cola (?:HBC|Europacific Partners|FEMSA|Bottling)\b/gi, " ")
     .replace(/\bAmazon (?:lakes?|river|rainforest|basin)\b/gi, " ")

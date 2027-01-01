@@ -4,6 +4,61 @@ import { isCompanyNews, matchStocks, makeReport, screenPriorReports } from "./ma
 
 const tickers = (title: string) => matchStocks(title).map((stock) => stock.ticker);
 
+test("people, other businesses and ordinary words are not the listed issuers", () => {
+  const cases = [
+    [
+      "WAT",
+      "Warming Arabian Sea waters threaten food supply for small fish, says INCOIS",
+      "Waters Corporation reports quarterly results",
+    ],
+    [
+      "DAVE",
+      "Star Wars: Dave Filoni plans bigger future for New Republic era",
+      "Dave Inc. raises guidance",
+    ],
+    [
+      "WMB",
+      "Wonder Woman Writer Stephanie Williams Steps Back From Social Media After Relentless Fan Harassment",
+      "Williams Companies announces a pipeline expansion",
+    ],
+    [
+      "CMI",
+      "PM backs Cummins amid explosive Sandpaper allegations",
+      "Cummins recalls diesel engines",
+    ],
+    ["SR", "C Spire Wins 2026 Precisely AI-Ready Data Award", "Spire Inc. declares dividend"],
+    [
+      "ON",
+      "Vacuum Regeneration Systems Market Forecast Points Higher by 2035 on Semiconductor Capacity Expansion",
+      "ON Semiconductor wins supply agreement",
+    ],
+  ] as const;
+  const now = Date.parse("2027-01-01T13:52:00Z");
+  for (const [ticker, title, issuer] of cases) {
+    assert.deepEqual(tickers(title), [], ticker);
+    assert.deepEqual(tickers(issuer), [ticker], issuer);
+    assert.deepEqual(tickers(title + " and Microsoft reports results"), ["MSFT"], ticker);
+    assert.deepEqual(tickers(title + " ($" + ticker + ")"), [ticker], ticker);
+    const report = makeReport(
+      issuer,
+      "https://example.test/1",
+      "Wire",
+      new Date(now).toISOString(),
+      now,
+    )!;
+    assert.deepEqual(screenPriorReports([{ ...report, title }]), [], ticker);
+    assert.deepEqual(screenPriorReports([report]), [report], ticker);
+  }
+  assert.deepEqual(tickers("C Spire announces a new contract with Spire Inc."), ["SR"]);
+  assert.deepEqual(tickers("C Spire announces network upgrades"), []);
+  assert.deepEqual(tickers("Dave Filoni and Stephanie Williams discuss Amazon earnings"), ["AMZN"]);
+  assert.deepEqual(tickers("Analysts focus on semiconductor earnings at Nvidia"), ["NVDA"]);
+  assert.deepEqual(tickers("onsemi announces new chip factory"), ["ON"]);
+  assert.deepEqual(tickers("Cummins, Inc. reports earnings"), ["CMI"]);
+  assert.deepEqual(tickers("Waters shares rise on guidance"), ["WAT"]);
+  assert.deepEqual(tickers("Williams-Sonoma raises guidance"), ["WSM"]);
+});
+
 test("Dow futures do not stand in for Dow Inc", () => {
   assert.deepEqual(tickers("Dow futures fall after Tesla cuts guidance"), ["TSLA"]);
   assert.deepEqual(tickers("Dow futures slip ahead of jobs data"), []);
